@@ -14,7 +14,11 @@ async fn main() {
             currency: "USD",
             coupon: Some("T"),
             new_customer: false,
-        })
+            first_name: "John",
+            last_name: "Doe",
+            email: "test1@test.com",
+            phone: "123",
+         })
         .await;
 
     println!("postback: {:?}", res);
