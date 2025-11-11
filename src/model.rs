@@ -9,6 +9,10 @@ pub struct PostbackParams<'a> {
     pub currency: &'a str,
     pub coupon: Option<&'a str>,
     pub new_customer: bool,
+    pub first_name: &'a str,
+    pub last_name: &'a str,
+    pub email: &'a str,
+    pub phone: &'a str,
 }
 
 #[derive(Deserialize, Debug)]
