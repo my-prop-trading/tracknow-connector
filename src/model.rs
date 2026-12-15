@@ -21,3 +21,13 @@ pub struct PostbackResponse {
     pub id: Option<String>,
     pub success: bool,
 }
+
+/// Conversion status in the TrackNow API v2 (ConversionStatusEnum)
+#[derive(Serialize, Debug, Clone, Copy, PartialEq)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum ConversionStatus {
+    Approved,
+    Hold,
+    Pending,
+    Denied,
+}

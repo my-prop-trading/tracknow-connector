@@ -1384,7 +1384,7 @@ dependencies = [
 
 [[package]]
 name = "tracknow-connector"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "flurl",
  "serde",
