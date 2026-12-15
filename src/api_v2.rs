@@ -1,7 +1,7 @@
 //! TrackNow Admin Public API v2 (https://apiv2.tracknow.io/docs/api): authenticated with an API key
 //! from the TrackNow admin portal (Settings → API Keys), sent as a Bearer token.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::model::ConversionStatus;
 
@@ -57,6 +57,8 @@ impl TracknowApiV2Client {
 
         let response = flurl::FlUrl::new(&url)
             .with_header("Authorization", format!("Bearer {}", self.api_key))
+            // The request has no body; without an explicit length some proxies answer 411
+            .with_header("Content-Length", "0")
             .put(flurl::body::FlUrlBody::Empty)
             .await
             .map_err(|err| format!("TrackNow request failed: {err:?}"))?;
@@ -72,10 +74,21 @@ impl TracknowApiV2Client {
     }
 }
 
+/// TrackNow error body (`Response` in the API spec): `{"error": true, "message": "..."}`
+#[derive(Deserialize)]
+struct ErrorBody {
+    #[serde(default)]
+    error: bool,
+}
+
 fn update_conversion_result(status_code: u16, body: &str) -> Result<UpdateConversionResult, String> {
     match status_code {
         200..=299 => Ok(UpdateConversionResult::Updated),
-        404 => Ok(UpdateConversionResult::NotFound),
+        // Only TrackNow's own "Conversion not found" answer: a 404 of a wrong URL (another body)
+        // must not read as "nothing to deny"
+        404 if serde_json::from_str::<ErrorBody>(body).is_ok_and(|body| body.error) => {
+            Ok(UpdateConversionResult::NotFound)
+        }
         401 | 403 => Err(format!("TrackNow unauthorized ({status_code}): {body}")),
         _ => Err(format!("TrackNow answered {status_code}: {body}")),
     }
@@ -116,6 +129,9 @@ mod tests {
             update_conversion_result(404, r#"{"error":true,"message":"Conversion not found"}"#),
             Ok(UpdateConversionResult::NotFound)
         );
+        // A 404 that is not TrackNow's answer (wrong URL, proxy page) is an error
+        assert!(update_conversion_result(404, "<html>Whitelabel Error Page</html>").is_err());
+        assert!(update_conversion_result(404, "").is_err());
         assert!(update_conversion_result(401, "Unauthorized").is_err());
         assert!(update_conversion_result(500, "").is_err());
     }
